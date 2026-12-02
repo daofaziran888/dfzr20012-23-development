@@ -87,7 +87,19 @@ def create_entry(module: str, payload: EntryPayload) -> ActionResult:
     service = require_service(module)
     entry, missing = service.create_entry(payload.values)
     if missing:
-        return ActionResult(ok=False, message=f"缺少必填字段：{'、'.join(missing)}")
+        # 领域服务可能返回裸字段名，也可能返回完整原因；只给裸字段名套前缀。
+        def is_field(item: str) -> bool:
+            return len(item) <= 10 and not any(
+                mark in item for mark in "，。；：、 \n"
+            )
+
+        bare_fields = [item for item in missing if is_field(item)]
+        explained = [item for item in missing if not is_field(item)]
+        parts = []
+        if bare_fields:
+            parts.append(f"缺少必填字段：{'、'.join(bare_fields)}")
+        parts.extend(explained)
+        return ActionResult(ok=False, message="；".join(parts))
     return ActionResult(ok=True, message=f"{service.ENTITY}已登记", entry=entry)
 
 

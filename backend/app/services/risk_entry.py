@@ -66,9 +66,22 @@ class RiskEntryService(BaseModuleService):
         return super()._run_action(entry_id, action)
 
     def _create_replacement_suggestion(self, risk_entry: dict[str, Any]) -> None:
-        """根据风险记录生成修正建议。"""
+        """根据风险记录生成修正建议。
+
+        建议必须绑定风险记录所在的实际文本版本和条文位置，供核认回执核对；
+        生成时只读取当前版本，报告晚到也不会把新正文改回旧条款。
+        """
         resolution = risk_entry.get("_resolution", "")
         note = risk_entry.get("备注说明", "")
+        contract_name = str(
+            risk_entry.get("_contract")
+            or risk_entry.get("关联合同")
+            or risk_entry.get("涉及条款", "")
+        )
+        position = str(risk_entry.get("_clause_position") or risk_entry.get("涉及条款", ""))
+        source_version = str(
+            risk_entry.get("_text_version") or risk_entry.get("生效版本", "")
+        )
 
         with store.edit("replacement"):
             repl_rows = store.rows("replacement")
@@ -89,5 +102,12 @@ class RiskEntryService(BaseModuleService):
                 "abnormal": risk_entry.get("严重程度") == "高风险",
                 "_risk_id": risk_entry.get("id"),
                 "_linked_risk": risk_entry.get("登记编号", ""),
+                "条文位置": position,
+                "源版本": source_version,
+                "关联合同": contract_name,
+                "来源类型": "风险记录",
+                "来源编号": risk_entry.get("登记编号", ""),
+                "来源记录编号": risk_entry.get("id"),
+                "替换文本": resolution,
             }
             repl_rows.append(repl_record)

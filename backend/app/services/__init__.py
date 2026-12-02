@@ -3,6 +3,8 @@ from __future__ import annotations
 
 from app.services.base import BaseModuleService
 from app.services.contract import ContractService
+from app.services.contract_text import ContractTextService
+from app.services.revision_receipt import RevisionReceiptService
 from app.services.clause_scanner import ClauseScannerService
 from app.services.risk_entry import RiskEntryService
 from app.services.replacement import ReplacementService
@@ -23,6 +25,8 @@ from app.services.knowledge import KnowledgeService
 
 SERVICES: dict[str, BaseModuleService] = {
     "contract": ContractService(),
+    "contract_text": ContractTextService(),
+    "revision_receipt": RevisionReceiptService(),
     "clause_scanner": ClauseScannerService(),
     "risk_entry": RiskEntryService(),
     "replacement": ReplacementService(),

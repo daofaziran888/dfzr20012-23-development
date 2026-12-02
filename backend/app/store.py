@@ -42,6 +42,11 @@ class Store:
                     "UPDATE modules SET records=? WHERE name=?",
                     (json.dumps(records, ensure_ascii=False), module),
                 )
+                # 新模块可能还没有种子行：补插一次，避免 UPDATE 落空丢写入。
+                db.execute(
+                    "INSERT OR IGNORE INTO modules VALUES (?,?)",
+                    (module, json.dumps(records, ensure_ascii=False)),
+                )
             finally:
                 self.active.reset(token)
 
